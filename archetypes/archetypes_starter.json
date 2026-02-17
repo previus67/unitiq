@@ -1,0 +1,154 @@
+{
+  "global_defaults": {
+    "packout_max_plumbing_distance_ft": 16.0,
+    "min_clear_path_width_ft": 3.0
+  },
+  "archetypes": [
+    {
+      "id": "STUDIO_ECON_MICRO",
+      "unit_type": "studio",
+      "tier": "economy",
+      "required_templates": [
+        {
+          "category": "bathroom",
+          "count": 1,
+          "template_ids": [
+            "TPL_BATH_FULL_STD_5x8_A"
+          ]
+        },
+        {
+          "category": "kitchen",
+          "count": 1,
+          "template_ids": [
+            "TPL_KITCHEN_L_STD_10x10_A"
+          ]
+        },
+        {
+          "category": "living",
+          "count": 1,
+          "template_ids": [
+            "TPL_LIVING_STD_12x15_A"
+          ]
+        }
+      ],
+      "optional_templates": [
+        {
+          "category": "laundry",
+          "count": 1,
+          "template_ids": [
+            "TPL_LAUNDRY_STACK_STD_3x3_5_A"
+          ]
+        }
+      ],
+      "constraints": {
+        "packout_max_plumbing_distance_ft": 16.0,
+        "notes": [
+          "For first prototype: reuse standard templates; swap to true economy later."
+        ]
+      }
+    },
+    {
+      "id": "ONEBR_STD_MICRO",
+      "unit_type": "1br",
+      "tier": "standard",
+      "required_templates": [
+        {
+          "category": "bathroom",
+          "count": 1,
+          "template_ids": [
+            "TPL_BATH_FULL_STD_5x8_A"
+          ]
+        },
+        {
+          "category": "kitchen",
+          "count": 1,
+          "template_ids": [
+            "TPL_KITCHEN_L_STD_10x10_A"
+          ]
+        },
+        {
+          "category": "laundry",
+          "count": 1,
+          "template_ids": [
+            "TPL_LAUNDRY_STACK_STD_3x3_5_A"
+          ]
+        },
+        {
+          "category": "bedroom_primary",
+          "count": 1,
+          "template_ids": [
+            "TPL_PRIMARY_STD_12x14_A"
+          ]
+        },
+        {
+          "category": "living",
+          "count": 1,
+          "template_ids": [
+            "TPL_LIVING_STD_12x15_A"
+          ]
+        }
+      ],
+      "constraints": {
+        "packout_max_plumbing_distance_ft": 16.0
+      }
+    },
+    {
+      "id": "TWOBR_STD_MICRO",
+      "unit_type": "2br",
+      "tier": "standard",
+      "required_templates": [
+        {
+          "category": "bathroom",
+          "count": 1,
+          "template_ids": [
+            "TPL_BATH_FULL_STD_5x8_A"
+          ]
+        },
+        {
+          "category": "kitchen",
+          "count": 1,
+          "template_ids": [
+            "TPL_KITCHEN_L_STD_10x10_A"
+          ]
+        },
+        {
+          "category": "laundry",
+          "count": 1,
+          "template_ids": [
+            "TPL_LAUNDRY_STACK_STD_3x3_5_A"
+          ]
+        },
+        {
+          "category": "bedroom_primary",
+          "count": 1,
+          "template_ids": [
+            "TPL_PRIMARY_STD_12x14_A"
+          ]
+        },
+        {
+          "category": "bedroom_secondary",
+          "count": 1,
+          "template_ids": [
+            "TPL_BED_STD_10x12_A"
+          ]
+        },
+        {
+          "category": "living",
+          "count": 1,
+          "template_ids": [
+            "TPL_LIVING_STD_12x15_A"
+          ]
+        }
+      ],
+      "constraints": {
+        "packout_max_plumbing_distance_ft": 16.0
+      }
+    }
+  ],
+  "unit_type_bay_count": {
+    "studio": 1,
+    "1br": 2,
+    "3br": 3,
+    "notes": "Base models only. Plus models out of scope."
+  }
+}

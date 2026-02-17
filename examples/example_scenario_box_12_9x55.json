@@ -1,0 +1,51 @@
+{
+  "scenario_id": "EX_ONEBR_STD_MICRO_BOX_12_9x55",
+  "archetype_id": "ONEBR_STD_MICRO",
+  "box_outer_dimensions": {
+    "width_ft": 12.75,
+    "length_ft": 55.0,
+    "notes": "Outer box dimensions before hallway deduction."
+  },
+  "hallway": {
+    "width_ft": 5.0,
+    "orientation": "double_loaded_corridor_assumed",
+    "notes": "5' hallway reduces usable depth to 25'."
+  },
+  "slot": {
+    "w_ft": 12.75,
+    "l_ft": 25.0,
+    "units": "clear_interior_ft",
+    "notes": "Slot is clear interior finished face to finished face."
+  },
+  "packout": {
+    "edge": "E",
+    "start_ft": 0.0,
+    "end_ft": 25.0,
+    "notes": "Packout runs full hallway-facing edge of slot."
+  },
+  "entry": {
+    "edge": "E",
+    "door_zone": {
+      "start_ft": 2.0,
+      "end_ft": 5.0
+    },
+    "door_clear_width_in": 36,
+    "notes": "Unit entry from corridor."
+  },
+  "egress": {
+    "exterior_edges": [
+      "W"
+    ],
+    "notes": "Bedrooms must align an egress_candidate edge to W (exterior wall)."
+  },
+  "solver": {
+    "max_solutions": 30,
+    "random_seed": 42,
+    "time_limit_ms": 8000,
+    "output": {
+      "render": "svg",
+      "top_n": 3,
+      "include_diagnostics": true
+    }
+  }
+}

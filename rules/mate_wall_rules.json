@@ -1,0 +1,11 @@
+{
+  "mate_wall_portal_rules": {
+    "preferred_max_width_ft": 8.0,
+    "absolute_max_width_ft": 15.0,
+    "max_portals_per_mate_wall": 1,
+    "notes": [
+      "Portal is an opening segment along the mate wall boundary between bays.",
+      "Treat mate wall as existing by default; portal subtracts from its wall segment."
+    ]
+  }
+}

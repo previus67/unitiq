@@ -1,0 +1,84 @@
+{
+  "weights": {
+    "livability": 0.4,
+    "efficiency": 0.35,
+    "cost": 0.25
+  },
+  "hard_fails": [
+    "missing_required_block",
+    "any_plumbing_port_distance_to_packout > archetype.packout_max_plumbing_distance_ft",
+    "any_bedroom_without_egress_edge",
+    "any_required_path_width < global.min_clear_path_width_ft"
+  ],
+  "livability": {
+    "metrics": [
+      {
+        "id": "PATH_WIDTH",
+        "target": "maximize",
+        "min_ft": 3.0,
+        "ideal_ft": 3.5,
+        "weight": 25
+      },
+      {
+        "id": "DOOR_CONFLICTS",
+        "target": "minimize",
+        "weight": 20
+      },
+      {
+        "id": "BATH_TEMPLATE_FIT",
+        "target": "pass_fail_or_score",
+        "weight": 20
+      },
+      {
+        "id": "KITCHEN_WORK_ZONE",
+        "target": "pass_fail_or_score",
+        "weight": 10
+      },
+      {
+        "id": "BEDROOM_ACCESS",
+        "target": "pass_fail_or_score",
+        "weight": 10
+      }
+    ]
+  },
+  "efficiency": {
+    "metrics": [
+      {
+        "id": "UNUSED_AREA_RATIO",
+        "target": "minimize",
+        "ideal_max": 0.05,
+        "weight": 30
+      },
+      {
+        "id": "INTERIOR_WALL_LENGTH",
+        "target": "minimize",
+        "weight": 10
+      },
+      {
+        "id": "WET_CLUSTERING_AVG_DIST",
+        "target": "minimize",
+        "weight": 20
+      }
+    ]
+  },
+  "cost": {
+    "metrics": [
+      {
+        "id": "PLUMBING_MAX_DIST",
+        "target": "minimize",
+        "cap_ft": 16.0,
+        "weight": 25
+      },
+      {
+        "id": "PLUMBING_AVG_DIST",
+        "target": "minimize",
+        "weight": 15
+      },
+      {
+        "id": "WET_WALL_LENGTH",
+        "target": "minimize",
+        "weight": 10
+      }
+    ]
+  }
+}

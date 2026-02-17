@@ -1,0 +1,96 @@
+{
+  "template_schema_v1": {
+    "id": "string",
+    "category": "bathroom|kitchen|laundry|bedroom_primary|bedroom_secondary|living|closet_reach_in|closet_walk_in|circulation",
+    "tier": "economy|standard|luxury|minimum",
+    "clear_footprint_ft": {
+      "w": "number",
+      "l": "number"
+    },
+    "orientation": {
+      "rotations_allowed": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "mirrors_allowed": [
+        "none",
+        "x",
+        "y",
+        "both"
+      ]
+    },
+    "edges": {
+      "N": {
+        "tags": []
+      },
+      "E": {
+        "tags": []
+      },
+      "S": {
+        "tags": []
+      },
+      "W": {
+        "tags": []
+      }
+    },
+    "ports": [
+      {
+        "id": "string",
+        "type": "plumbing|vent|electrical|data",
+        "edge": "N|E|S|W",
+        "offset_ft": "number",
+        "priority": 1,
+        "notes": "string"
+      }
+    ],
+    "door_zones": [
+      {
+        "id": "string",
+        "edge": "N|E|S|W",
+        "zone_start_ft": "number",
+        "zone_end_ft": "number",
+        "door_types_allowed": [
+          "pocket",
+          "hinge_in",
+          "hinge_out",
+          "slider"
+        ],
+        "default_door_clear_width_in": 32,
+        "keepout": {
+          "type": "swing|pocket_cavity|none",
+          "box_ft": {
+            "w": 2.75,
+            "l": 2.75
+          }
+        },
+        "notes": "string"
+      }
+    ],
+    "fixtures": [
+      {
+        "id": "string",
+        "type": "tub|shower|toilet_zone|vanity|sink_base|washer_dryer|cabinet_run",
+        "anchor_edge": "N|E|S|W",
+        "size": {
+          "w_in": "number",
+          "l_in": "number"
+        },
+        "offset_from_edge_in": "number",
+        "start_offset_along_edge_in": "number",
+        "clearance_rules": [],
+        "notes": "string"
+      }
+    ],
+    "constraints": {
+      "requires_plumbing": "boolean",
+      "packout": {
+        "max_distance_ft": "number",
+        "prefer_adjacent": "boolean"
+      },
+      "egress_window_required": "boolean",
+      "preferred_adjacencies": []
+    }
+  }
+}

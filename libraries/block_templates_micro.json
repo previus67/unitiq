@@ -1,0 +1,574 @@
+[
+  {
+    "id": "TPL_BATH_FULL_STD_5x8_A",
+    "category": "bathroom",
+    "tier": "standard",
+    "clear_footprint_ft": {
+      "w": 5.0,
+      "l": 8.0
+    },
+    "orientation": {
+      "rotations_allowed": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "mirrors_allowed": [
+        "none",
+        "x",
+        "y",
+        "both"
+      ]
+    },
+    "edges": {
+      "N": {
+        "tags": [
+          "door_candidate"
+        ]
+      },
+      "E": {
+        "tags": [
+          "wet_wall_candidate",
+          "no_openings"
+        ]
+      },
+      "S": {
+        "tags": [
+          "door_candidate"
+        ]
+      },
+      "W": {
+        "tags": []
+      }
+    },
+    "ports": [
+      {
+        "id": "PORT_BATH_PLUMB",
+        "type": "plumbing",
+        "edge": "E",
+        "offset_ft": 4.0,
+        "priority": 1,
+        "notes": "Wet wall plumbing tie-in midpoint-ish."
+      },
+      {
+        "id": "PORT_BATH_VENT",
+        "type": "vent",
+        "edge": "E",
+        "offset_ft": 6.5,
+        "priority": 2,
+        "notes": "Vent near toilet/center."
+      }
+    ],
+    "door_zones": [
+      {
+        "id": "DOOR_N_CENTER",
+        "edge": "N",
+        "zone_start_ft": 1.5,
+        "zone_end_ft": 3.5,
+        "door_types_allowed": [
+          "pocket",
+          "hinge_in"
+        ],
+        "default_door_clear_width_in": 32,
+        "keepout": {
+          "type": "swing",
+          "box_ft": {
+            "w": 2.75,
+            "l": 2.75
+          }
+        },
+        "notes": "Pocket preferred."
+      }
+    ],
+    "fixtures": [
+      {
+        "id": "FIX_TUB",
+        "type": "tub",
+        "anchor_edge": "E",
+        "size": {
+          "w_in": 60,
+          "l_in": 30
+        },
+        "offset_from_edge_in": 0,
+        "start_offset_along_edge_in": 0,
+        "clearance_rules": [
+          "keep tub along wet wall"
+        ],
+        "notes": "Standard 60x30 tub."
+      },
+      {
+        "id": "FIX_TOILET_ZONE",
+        "type": "toilet_zone",
+        "anchor_edge": "W",
+        "size": {
+          "w_in": 30,
+          "l_in": 48
+        },
+        "offset_from_edge_in": 0,
+        "start_offset_along_edge_in": 42,
+        "clearance_rules": [
+          "min front clearance 21in"
+        ],
+        "notes": "Toilet zone placeholder."
+      },
+      {
+        "id": "FIX_VANITY",
+        "type": "vanity",
+        "anchor_edge": "W",
+        "size": {
+          "w_in": 30,
+          "l_in": 21
+        },
+        "offset_from_edge_in": 0,
+        "start_offset_along_edge_in": 78,
+        "clearance_rules": [
+          "avoid door swing zone"
+        ],
+        "notes": "30in vanity near far end."
+      }
+    ],
+    "constraints": {
+      "requires_plumbing": true,
+      "packout": {
+        "max_distance_ft": 8.0,
+        "prefer_adjacent": true
+      },
+      "egress_window_required": false,
+      "preferred_adjacencies": [
+        "packout_edge",
+        "laundry",
+        "kitchen"
+      ]
+    }
+  },
+  {
+    "id": "TPL_KITCHEN_L_STD_10x10_A",
+    "category": "kitchen",
+    "tier": "standard",
+    "clear_footprint_ft": {
+      "w": 10.0,
+      "l": 10.0
+    },
+    "orientation": {
+      "rotations_allowed": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "mirrors_allowed": [
+        "none",
+        "x",
+        "y",
+        "both"
+      ]
+    },
+    "edges": {
+      "N": {
+        "tags": [
+          "open_to_living_preferred"
+        ]
+      },
+      "E": {
+        "tags": [
+          "wet_wall_candidate",
+          "no_openings"
+        ]
+      },
+      "S": {
+        "tags": [
+          "open_to_living_preferred"
+        ]
+      },
+      "W": {
+        "tags": [
+          "door_candidate_optional"
+        ]
+      }
+    },
+    "ports": [
+      {
+        "id": "PORT_KITCHEN_SINK",
+        "type": "plumbing",
+        "edge": "E",
+        "offset_ft": 5.0,
+        "priority": 1,
+        "notes": "Sink base center."
+      }
+    ],
+    "door_zones": [],
+    "fixtures": [
+      {
+        "id": "FIX_CAB_RUN_E",
+        "type": "cabinet_run",
+        "anchor_edge": "E",
+        "size": {
+          "w_in": 96,
+          "l_in": 24
+        },
+        "offset_from_edge_in": 0,
+        "start_offset_along_edge_in": 0,
+        "clearance_rules": [
+          "maintain working aisle"
+        ],
+        "notes": "8ft run on wet wall."
+      },
+      {
+        "id": "FIX_CAB_RUN_N",
+        "type": "cabinet_run",
+        "anchor_edge": "N",
+        "size": {
+          "w_in": 72,
+          "l_in": 24
+        },
+        "offset_from_edge_in": 0,
+        "start_offset_along_edge_in": 0,
+        "clearance_rules": [
+          "maintain working aisle"
+        ],
+        "notes": "6ft run perpendicular."
+      }
+    ],
+    "constraints": {
+      "requires_plumbing": true,
+      "packout": {
+        "max_distance_ft": 16.0,
+        "prefer_adjacent": false
+      },
+      "egress_window_required": false,
+      "preferred_adjacencies": [
+        "living"
+      ]
+    }
+  },
+  {
+    "id": "TPL_LAUNDRY_STACK_STD_3x3_5_A",
+    "category": "laundry",
+    "tier": "standard",
+    "clear_footprint_ft": {
+      "w": 3.0,
+      "l": 3.5
+    },
+    "orientation": {
+      "rotations_allowed": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "mirrors_allowed": [
+        "none",
+        "x",
+        "y",
+        "both"
+      ]
+    },
+    "edges": {
+      "N": {
+        "tags": [
+          "door_candidate"
+        ]
+      },
+      "E": {
+        "tags": [
+          "wet_wall_candidate",
+          "no_openings"
+        ]
+      },
+      "S": {
+        "tags": []
+      },
+      "W": {
+        "tags": []
+      }
+    },
+    "ports": [
+      {
+        "id": "PORT_LAUNDRY_PLUMB",
+        "type": "plumbing",
+        "edge": "E",
+        "offset_ft": 1.75,
+        "priority": 1,
+        "notes": "Washer box center."
+      },
+      {
+        "id": "PORT_LAUNDRY_VENT",
+        "type": "vent",
+        "edge": "E",
+        "offset_ft": 1.75,
+        "priority": 2,
+        "notes": "Dryer vent aligned."
+      }
+    ],
+    "door_zones": [
+      {
+        "id": "DOOR_N_FULL",
+        "edge": "N",
+        "zone_start_ft": 0.25,
+        "zone_end_ft": 2.75,
+        "door_types_allowed": [
+          "pocket",
+          "slider"
+        ],
+        "default_door_clear_width_in": 30,
+        "keepout": {
+          "type": "pocket_cavity",
+          "box_ft": {
+            "w": 2.5,
+            "l": 0.5
+          }
+        },
+        "notes": "Pocket/slider avoids swing conflicts."
+      }
+    ],
+    "fixtures": [
+      {
+        "id": "FIX_WD_STACK",
+        "type": "washer_dryer",
+        "anchor_edge": "E",
+        "size": {
+          "w_in": 30,
+          "l_in": 30
+        },
+        "offset_from_edge_in": 0,
+        "start_offset_along_edge_in": 6,
+        "clearance_rules": [
+          "service clearance in front"
+        ],
+        "notes": "Stacked footprint placeholder."
+      }
+    ],
+    "constraints": {
+      "requires_plumbing": true,
+      "packout": {
+        "max_distance_ft": 8.0,
+        "prefer_adjacent": true
+      },
+      "egress_window_required": false,
+      "preferred_adjacencies": [
+        "bathroom",
+        "kitchen",
+        "entry"
+      ]
+    }
+  },
+  {
+    "id": "TPL_PRIMARY_STD_12x14_A",
+    "category": "bedroom_primary",
+    "tier": "standard",
+    "clear_footprint_ft": {
+      "w": 12.0,
+      "l": 14.0
+    },
+    "orientation": {
+      "rotations_allowed": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "mirrors_allowed": [
+        "none",
+        "x",
+        "y",
+        "both"
+      ]
+    },
+    "edges": {
+      "N": {
+        "tags": [
+          "egress_candidate",
+          "no_door_preferred"
+        ]
+      },
+      "E": {
+        "tags": [
+          "door_candidate"
+        ]
+      },
+      "S": {
+        "tags": [
+          "egress_candidate"
+        ]
+      },
+      "W": {
+        "tags": [
+          "door_candidate"
+        ]
+      }
+    },
+    "ports": [],
+    "door_zones": [
+      {
+        "id": "DOOR_E_OFFSET",
+        "edge": "E",
+        "zone_start_ft": 2.0,
+        "zone_end_ft": 4.5,
+        "door_types_allowed": [
+          "hinge_in"
+        ],
+        "default_door_clear_width_in": 32,
+        "keepout": {
+          "type": "swing",
+          "box_ft": {
+            "w": 2.75,
+            "l": 2.75
+          }
+        },
+        "notes": "Avoid door on egress edge."
+      }
+    ],
+    "fixtures": [],
+    "constraints": {
+      "requires_plumbing": false,
+      "packout": {
+        "max_distance_ft": 999,
+        "prefer_adjacent": false
+      },
+      "egress_window_required": true,
+      "preferred_adjacencies": [
+        "closet_reach_in"
+      ]
+    }
+  },
+  {
+    "id": "TPL_BED_STD_10x12_A",
+    "category": "bedroom_secondary",
+    "tier": "standard",
+    "clear_footprint_ft": {
+      "w": 10.0,
+      "l": 12.0
+    },
+    "orientation": {
+      "rotations_allowed": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "mirrors_allowed": [
+        "none",
+        "x",
+        "y",
+        "both"
+      ]
+    },
+    "edges": {
+      "N": {
+        "tags": [
+          "egress_candidate",
+          "no_door_preferred"
+        ]
+      },
+      "E": {
+        "tags": [
+          "door_candidate"
+        ]
+      },
+      "S": {
+        "tags": [
+          "egress_candidate"
+        ]
+      },
+      "W": {
+        "tags": [
+          "door_candidate"
+        ]
+      }
+    },
+    "ports": [],
+    "door_zones": [
+      {
+        "id": "DOOR_E_CENTER",
+        "edge": "E",
+        "zone_start_ft": 1.5,
+        "zone_end_ft": 3.5,
+        "door_types_allowed": [
+          "hinge_in"
+        ],
+        "default_door_clear_width_in": 32,
+        "keepout": {
+          "type": "swing",
+          "box_ft": {
+            "w": 2.75,
+            "l": 2.75
+          }
+        },
+        "notes": "Typical bedroom door zone."
+      }
+    ],
+    "fixtures": [],
+    "constraints": {
+      "requires_plumbing": false,
+      "packout": {
+        "max_distance_ft": 999,
+        "prefer_adjacent": false
+      },
+      "egress_window_required": true,
+      "preferred_adjacencies": [
+        "closet_reach_in"
+      ]
+    }
+  },
+  {
+    "id": "TPL_LIVING_STD_12x15_A",
+    "category": "living",
+    "tier": "standard",
+    "clear_footprint_ft": {
+      "w": 12.0,
+      "l": 15.0
+    },
+    "orientation": {
+      "rotations_allowed": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "mirrors_allowed": [
+        "none",
+        "x",
+        "y",
+        "both"
+      ]
+    },
+    "edges": {
+      "N": {
+        "tags": [
+          "open_to_kitchen_preferred"
+        ]
+      },
+      "E": {
+        "tags": [
+          "door_candidate_optional"
+        ]
+      },
+      "S": {
+        "tags": [
+          "open_to_kitchen_preferred"
+        ]
+      },
+      "W": {
+        "tags": [
+          "door_candidate_optional"
+        ]
+      }
+    },
+    "ports": [],
+    "door_zones": [],
+    "fixtures": [],
+    "constraints": {
+      "requires_plumbing": false,
+      "packout": {
+        "max_distance_ft": 999,
+        "prefer_adjacent": false
+      },
+      "egress_window_required": false,
+      "preferred_adjacencies": [
+        "kitchen",
+        "entry"
+      ]
+    }
+  }
+]

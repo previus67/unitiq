@@ -1,0 +1,86 @@
+{
+  "bathrooms_clear_interior": {
+    "economy": [
+      "5x7",
+      "5x7.5"
+    ],
+    "standard": [
+      "5x8",
+      "6x8"
+    ],
+    "luxury": [
+      "7x9",
+      "8x10"
+    ],
+    "powder": {
+      "economy": "3x5",
+      "standard": "3.5x5.5",
+      "luxury": "4x6"
+    }
+  },
+  "kitchens_clear_zone": {
+    "economy": [
+      "6x8",
+      "6x10",
+      "7x8"
+    ],
+    "standard": [
+      "8x10",
+      "8x12",
+      "10x10"
+    ],
+    "luxury": [
+      "12x12",
+      "12x14"
+    ]
+  },
+  "bedrooms_clear_interior": {
+    "secondary": {
+      "economy": "9x10",
+      "standard": "10x12",
+      "luxury": "11x13",
+      "luxury_plus": "12x14"
+    },
+    "primary": {
+      "economy": "11x13",
+      "standard": "12x14",
+      "standard_plus": "12x15",
+      "luxury": "14x16"
+    }
+  },
+  "living_clear_interior": {
+    "economy": "10x12",
+    "standard": "12x15",
+    "standard_plus": "13x16",
+    "luxury": "14x18"
+  },
+  "closets_clear_interior": {
+    "reach_in_depth_ft": 2.0,
+    "reach_in_widths_ft": [
+      3.0,
+      5.0,
+      6.0
+    ],
+    "walk_in": [
+      "5x5",
+      "6x7",
+      "7x8"
+    ]
+  },
+  "laundry_clear_interior": {
+    "stack": [
+      "3x3",
+      "3x3.5",
+      "3x4"
+    ],
+    "side_by_side": [
+      "5x3",
+      "6x3"
+    ]
+  },
+  "circulation_clear_width_ft": {
+    "minimum": 3.0,
+    "standard": 3.5,
+    "premium": 4.0
+  }
+}

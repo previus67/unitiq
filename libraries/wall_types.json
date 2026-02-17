@@ -1,0 +1,37 @@
+[
+  {
+    "id": "WALL_INTERIOR_STD_HALF",
+    "category": "interior_partition",
+    "typ_thickness_in": 4.5,
+    "finish_loss_per_side_in": 0.5,
+    "notes": "2x4 + 1/2\" gyp each side (rule-of-thumb)."
+  },
+  {
+    "id": "WALL_INTERIOR_STD_5_8",
+    "category": "interior_partition",
+    "typ_thickness_in": 4.75,
+    "finish_loss_per_side_in": 0.625,
+    "notes": "2x4 + 5/8\" gyp each side (rule-of-thumb)."
+  },
+  {
+    "id": "WALL_WET_TILE_SIDE",
+    "category": "wet_wall_face",
+    "typ_thickness_in": 5.0,
+    "finish_loss_per_side_in": 0.875,
+    "notes": "Tile side only (cement board + tile/thinset). Pair with dry side finish separately."
+  },
+  {
+    "id": "WALL_DEMISING_STD",
+    "category": "demising_or_corridor",
+    "typ_thickness_in": 8.0,
+    "finish_loss_per_side_in": 0.625,
+    "notes": "Assembly varies widely; replace with your MoDEL standard."
+  },
+  {
+    "id": "WALL_MODULE_EXTERIOR",
+    "category": "module_shell",
+    "typ_thickness_in": 10.0,
+    "finish_loss_per_side_in": 0.625,
+    "notes": "Placeholder; replace with actual envelope assembly."
+  }
+]
