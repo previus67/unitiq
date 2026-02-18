@@ -141,8 +141,15 @@ class BlocksEngine:
         self.mate_wall_rules = {}
         self.scenario = {}
         
-    def load_data(self, data_dir: Path):
-        """Load all JSON configuration files"""
+    def load_data(self, data_dir: Path, scenario_file: str = None):
+        """
+        Load all JSON configuration files.
+
+        Args:
+            data_dir: Root directory containing libraries, archetypes, etc.
+            scenario_file: Optional scenario file name (e.g. "1BR_STD_2BAY_Entry-L.json")
+                          If not provided, defaults to example_scenario_box_12_9x55_two_bays.json
+        """
         with open(data_dir / 'libraries' / 'block_templates_micro.json') as f:
             self.templates = json.load(f)
         with open(data_dir / 'libraries' / 'wall_types.json') as f:
@@ -154,7 +161,14 @@ class BlocksEngine:
             self.scoring_config = json.load(f)
         with open(data_dir / 'rules' / 'mate_wall_rules.json') as f:
             self.mate_wall_rules = json.load(f)
-        with open(data_dir / 'examples' / 'example_scenario_box_12_9x55_two_bays.json') as f:
+
+        # Load scenario - use provided file or default
+        if scenario_file:
+            scenario_path = data_dir / 'examples' / scenario_file
+        else:
+            scenario_path = data_dir / 'examples' / 'example_scenario_box_12_9x55_two_bays.json'
+
+        with open(scenario_path) as f:
             self.scenario = json.load(f)
     
     # =========================================================================
@@ -234,8 +248,9 @@ class BlocksEngine:
 
     def place_wet_blocks_flexible(self, templates_needed: Dict,
                                    bay_a: Rect, bay_b: Rect,
-                                   bay_a_hallway: Rect,
-                                   packout_edge: str) -> Tuple[PlacedBlock, PlacedBlock]:
+                                   bay_a_hallway: Rect, bay_b_hallway: Rect,
+                                   packout_edge: str,
+                                   entry_bay_id: str = "BAY_B") -> Tuple[PlacedBlock, PlacedBlock]:
         """
         Place kitchen and bathroom with FLEXIBLE sizing based on available space.
 
@@ -251,10 +266,14 @@ class BlocksEngine:
         - Layout: North edge (y=0) in current scenario
         - Constraint: Plumbing fixtures must be within 8-16' of packout
 
-        PLACEMENT STRATEGY (corner-first):
-        1. Kitchen: BAY_A northwest corner (against packout + west exterior wall)
-        2. Bathroom: BAY_B northeast corner (against packout + east exterior wall)
-        3. Both positioned in corners to leave open circulation along mate wall
+        PLACEMENT STRATEGY (entry-bay-aware):
+        Entry-R (entry in BAY_B):
+          - Kitchen: BAY_A northwest corner
+          - Bathroom: BAY_B northeast corner (near entry)
+
+        Entry-L (entry in BAY_A):
+          - Kitchen: BAY_A northwest corner (near entry)
+          - Bathroom: BAY_A east side (near entry)
 
         PARAMETRIC SIZING:
         - Kitchen WIDTH is flexible: Adapts to (bay_width - hallway_width)
@@ -262,26 +281,42 @@ class BlocksEngine:
         - Bathroom SIZE varies by unit type: 5×8 (studio) vs 9×6 (1BR+)
         - Templates define IDEAL sizes, actual placement adapts to constraints
 
+        Args:
+            entry_bay_id: "BAY_A" (Entry-L) or "BAY_B" (Entry-R)
+
         Returns: (kitchen_block, bathroom_block)
         """
         placed_blocks = []
 
-        # KITCHEN in BAY_A - NW corner with PARAMETRIC width
+        # KITCHEN - placed in OPPOSITE bay from entry (mirror flip logic)
+        # Entry-R (entry in BAY_B) → Kitchen in BAY_A
+        # Entry-L (entry in BAY_A) → Kitchen in BAY_B
+        kitchen_bay_id = 'BAY_A' if entry_bay_id == 'BAY_B' else 'BAY_B'
+        kitchen_bay = bay_a if kitchen_bay_id == 'BAY_A' else bay_b
+        kitchen_hallway = bay_a_hallway if kitchen_bay_id == 'BAY_A' else bay_b_hallway
+
         kitchen_template = templates_needed['kitchen']
         kitchen_template_w = kitchen_template['clear_footprint_ft']['w']  # 10' (ideal)
         kitchen_l = kitchen_template['clear_footprint_ft']['l']  # 10'
 
         # Calculate kitchen width to leave 3' hallway
-        # bay_a.w = 12.75', hallway = 3.0' → kitchen_w = 9.75'
-        available_width = bay_a.w - bay_a_hallway.w
-        kitchen_w = min(available_width, kitchen_template_w)  # Use smaller of available or template
+        available_width = kitchen_bay.w - kitchen_hallway.w
+        kitchen_w = min(available_width, kitchen_template_w)
 
-        # Place at x=0 (West wall), y=0 (packout/North wall)
-        # Rotated 90° so plumbing faces North (packout)
-        kitchen_rect = Rect(x=0.0, y=0.0, w=kitchen_w, h=kitchen_l)
+        # Place kitchen in correct corner based on entry side (mirror flip)
+        # Entry-R: Kitchen at WEST edge of BAY_A (before hallway)
+        # Entry-L: Kitchen at EAST edge of BAY_B (after hallway)
+        if entry_bay_id == 'BAY_B':
+            # Entry-R: Kitchen at WEST edge (before hallway)
+            kitchen_x = kitchen_bay.x
+        else:
+            # Entry-L: Kitchen at EAST edge (after hallway, pushed right)
+            kitchen_x = kitchen_bay.x + kitchen_hallway.w
+
+        kitchen_rect = Rect(x=kitchen_x, y=0.0, w=kitchen_w, h=kitchen_l)
 
         # Calculate plumbing port position (originally E edge, now N after rotation)
-        kitchen_port = Point(kitchen_l / 2.0, 0.0)  # At packout wall
+        kitchen_port = Point(kitchen_x + kitchen_l / 2.0, 0.0)  # At packout wall
 
         kitchen_block = PlacedBlock(
             template_id=kitchen_template['id'],
@@ -289,7 +324,7 @@ class BlocksEngine:
             rect=kitchen_rect,
             rotation=90,  # Rotated to place plumbing on North
             mirror='none',
-            bay_id='BAY_A',
+            bay_id=kitchen_bay_id,
             ports=[kitchen_port],
             door_zones=[],  # Kitchen can be open to living
             is_parametric=True,  # WIDTH IS PARAMETRIC
@@ -298,8 +333,7 @@ class BlocksEngine:
         )
         placed_blocks.append(kitchen_block)
 
-        # BATHROOM in BAY_B - NE corner
-        # Size varies by unit type: 5×8 for studio, 9×6 for 1BR+
+        # BATHROOM - placement depends on entry location
         bathroom_template = templates_needed['bathroom']
 
         # Determine bathroom size based on unit type (from archetype)
@@ -313,48 +347,94 @@ class BlocksEngine:
             bath_w = 9.0
             bath_l = 6.0
 
-        # Place at x=(bay_b.x2 - bath_w), y=0
-        # Bathroom against East wall of BAY_B and packout (North)
-        bath_x = bay_b.x2 - bath_w
+        # Bathroom goes in SAME bay as entry (opposite of kitchen - mirrored)
+        # Entry-R (entry in BAY_B) → Bathroom in BAY_B at EAST edge
+        # Entry-L (entry in BAY_A) → Bathroom in BAY_A at WEST edge
+        bathroom_bay_id = entry_bay_id
+        bathroom_bay = bay_a if bathroom_bay_id == 'BAY_A' else bay_b
+
+        # Place bathroom based on which bay
+        if entry_bay_id == 'BAY_B':
+            # Entry-R: Bathroom at EAST edge
+            bath_x = bathroom_bay.x2 - bath_w
+        else:
+            # Entry-L: Bathroom at WEST edge
+            bath_x = bathroom_bay.x
         bath_y = 0.0
+        actual_bath_w = bath_w  # 9.0'
+        actual_bath_h = bath_l  # 6.0'
 
         # Bathroom rect with flexible sizing
-        bathroom_rect = Rect(x=bath_x, y=bath_y, w=bath_w, h=bath_l)
+        bathroom_rect = Rect(x=bath_x, y=bath_y, w=actual_bath_w, h=actual_bath_h)
 
-        # Plumbing port on North edge (after rotation)
-        bath_port = Point(bath_x + bath_w / 2.0, 0.0)
+        # Plumbing port on North edge (packout) for both layouts
+        bath_port = Point(bath_x + actual_bath_w / 2.0, 0.0)
+
+        # Bathroom door positioning
+        # Entry-R: South edge, centered
+        # Entry-L: South edge, at EAST end (southeast corner)
+        if entry_bay_id == 'BAY_B':
+            bath_door_edge = 'S'
+            bath_door_start = 1.5
+            bath_door_end = 3.5
+        else:
+            bath_door_edge = 'S'
+            # Position at east end of south edge (southeast corner)
+            bath_door_start = actual_bath_w - 2.5  # Near east end (9.0 - 2.5 = 6.5)
+            bath_door_end = actual_bath_w - 0.5    # (9.0 - 0.5 = 8.5)
+
+        bath_mirror = 'none'
+
+        # Calculate hinge side (SAME side as nearest perpendicular wall)
+        # Door swings TOWARD nearest wall, so hinge is on SAME side as that wall
+        # For South edge door: check if door is closer to west or east wall
+        door_center = (bath_door_start + bath_door_end) / 2.0
+        if bath_door_edge == 'S':
+            dist_to_west = door_center - 0
+            dist_to_east = actual_bath_w - door_center
+            # If west wall is closer, hinge on LEFT (west side, so door ends up parallel to west wall)
+            bath_hinge = 'left' if dist_to_west < dist_to_east else 'right'
+        else:  # East edge
+            # For East edge door: check if door is closer to north or south wall
+            dist_to_north = door_center - 0
+            dist_to_south = actual_bath_h - door_center
+            # If north wall is closer, hinge on TOP (north side, so door ends up parallel to north wall)
+            bath_hinge = 'top' if dist_to_north < dist_to_south else 'bottom'
 
         bathroom_block = PlacedBlock(
             template_id=bathroom_template['id'],
             category='bathroom',
             rect=bathroom_rect,
             rotation=90,  # Rotated to place plumbing on North
-            mirror='none',
-            bay_id='BAY_B',
+            mirror=bath_mirror,
+            bay_id=bathroom_bay_id,
             ports=[bath_port],
             door_zones=[{
-                'edge': 'S',  # Door on South side (facing into bay)
-                'zone_start_ft': 1.5,
-                'zone_end_ft': 3.5
+                'edge': bath_door_edge,
+                'zone_start_ft': bath_door_start,
+                'zone_end_ft': bath_door_end,
+                'swing': 'inward',
+                'hinge': bath_hinge  # Hinge toward nearest wall
             }],
             is_parametric=True,  # Size varies by unit type
             min_size=(bathroom_template['clear_footprint_ft']['w'],
                      bathroom_template['clear_footprint_ft']['l']),  # Template: 5×8
-            actual_size=(bath_w, bath_l)  # Actual: 5×8 (studio) or 9×6 (1BR+)
+            actual_size=(actual_bath_w, actual_bath_h)  # Use actual dimensions (may be swapped)
         )
         placed_blocks.append(bathroom_block)
 
         return kitchen_block, bathroom_block
 
     def place_laundry(self, template: Dict, bathroom: PlacedBlock,
-                     packout_edge: str) -> PlacedBlock:
+                     packout_edge: str, bay: Rect, entry_bay_id: str) -> PlacedBlock:
         """
         Place laundry near bathroom, close to packout for plumbing.
 
         Strategy:
         - Place adjacent to bathroom (south of it)
+        - Entry-L: Against demising wall (mate wall)
+        - Entry-R: Right-aligned with bathroom
         - Keep plumbing port near packout (≤8')
-        - Small footprint: 3' × 3.5'
 
         Returns: PlacedBlock with laundry positioned
         """
@@ -362,9 +442,15 @@ class BlocksEngine:
         laundry_l = template['clear_footprint_ft']['l']  # 3.5'
 
         # Place south of bathroom (below it)
-        # Align to bathroom's east edge for packout proximity
-        laundry_x = bathroom.rect.x2 - laundry_w  # Right-align with bathroom
         laundry_y = bathroom.rect.y2  # Just below bathroom
+
+        # Align with bathroom edge (mirrors bathroom position)
+        if entry_bay_id == 'BAY_B':
+            # Entry-R: Right-align with bathroom (at east edge)
+            laundry_x = bathroom.rect.x2 - laundry_w
+        else:
+            # Entry-L: Left-align with bathroom (at west edge)
+            laundry_x = bathroom.rect.x
 
         laundry_rect = Rect(
             x=laundry_x,
@@ -378,18 +464,40 @@ class BlocksEngine:
         # After 90° rotation, E becomes N
         laundry_port = Point(laundry_x + laundry_w / 2.0, laundry_y)
 
+        # Laundry door edge
+        # Entry-R: West edge (toward circulation)
+        # Entry-L: East edge (toward circulation)
+        laundry_door_edge = 'W' if entry_bay_id == 'BAY_B' else 'E'
+
+        # Calculate hinge side (SAME side as nearest perpendicular wall)
+        laundry_door_center = (0.25 + 2.75) / 2.0
+        if laundry_door_edge == 'W':
+            # West edge: check north vs south wall
+            dist_to_north = laundry_door_center - 0
+            dist_to_south = laundry_l - laundry_door_center
+            # If north wall is closer, hinge on TOP (north side, so door ends up parallel to north wall)
+            laundry_hinge = 'top' if dist_to_north < dist_to_south else 'bottom'
+        else:  # East edge
+            # East edge: check north vs south wall
+            dist_to_north = laundry_door_center - 0
+            dist_to_south = laundry_l - laundry_door_center
+            # If north wall is closer, hinge on TOP (north side, so door ends up parallel to north wall)
+            laundry_hinge = 'top' if dist_to_north < dist_to_south else 'bottom'
+
         laundry_block = PlacedBlock(
             template_id=template['id'],
             category='laundry',
             rect=laundry_rect,
             rotation=90,  # Rotate so plumbing faces packout direction
             mirror='none',
-            bay_id='BAY_B',
+            bay_id=bathroom.bay_id,  # Follow bathroom to correct bay
             ports=[laundry_port],
             door_zones=[{
-                'edge': 'W',  # Door faces west toward circulation
+                'edge': laundry_door_edge,  # W for Entry-R, E for Entry-L
                 'zone_start_ft': 0.25,
-                'zone_end_ft': 2.75
+                'zone_end_ft': 2.75,
+                'swing': 'outward',  # ALWAYS opens outward (washer/dryer inside)
+                'hinge': laundry_hinge  # Hinge toward nearest wall
             }],
             is_parametric=False,
             min_size=(laundry_w, laundry_l),
@@ -403,17 +511,22 @@ class BlocksEngine:
         Place reach-in closet inside bedroom.
 
         Strategy:
-        - Place along bedroom's east wall (opposite mate wall)
+        - Entry-R: Closet at EAST edge of BAY_B
+        - Entry-L: Closet at WEST edge of BAY_A
         - Standard width 2' × length varies
-        - No plumbing required
 
         Returns: PlacedBlock with closet positioned
         """
         closet_width = 2.0  # Standard closet depth (running along wall)
         closet_length = 6.0  # Reasonable length for walk-in section
 
-        # Place inside bedroom, along its east wall (right side)
-        closet_x = bedroom.rect.x2 - closet_width  # At bedroom east edge
+        # Closet position mirrors bathroom position
+        if bedroom.bay_id == 'BAY_B':
+            # Entry-R: Closet at EAST edge
+            closet_x = min(bedroom.rect.x2 - closet_width, bay.x2 - closet_width)
+        else:
+            # Entry-L: Closet at WEST edge
+            closet_x = bay.x
         closet_y = bedroom.rect.y  # Start at bedroom north edge
 
         closet_rect = Rect(
@@ -429,7 +542,7 @@ class BlocksEngine:
             rect=closet_rect,
             rotation=0,
             mirror='none',
-            bay_id='BAY_B',
+            bay_id=bedroom.bay_id,  # Same bay as bedroom (mirrored)
             ports=[],
             door_zones=[],  # Closet has sliding/folding doors, not a swinging door zone
             is_parametric=False,
@@ -651,31 +764,56 @@ class BlocksEngine:
         bedroom_y_end = bay.y2  # To end of bay (y=25)
         bedroom_length = bedroom_y_end - bedroom_y_start
 
-        # Bedroom fills full bay width (parametric)
-        bedroom_width = bay.w  # 12.75' (full bay width)
+        # Bedroom fills available bay width (parametric)
+        # Width is from bay start to bay end, respecting boundary
+        bedroom_width = bay.x2 - bay.x  # Actual available width in bay
 
-        # Position: x from mate wall to east edge, y below bathroom
+        # Position: x from bay start to bay end, y below bathroom
         bedroom_rect = Rect(
-            x=bay.x,  # Start at mate wall (x=12.75)
-            y=bedroom_y_start,  # Below bathroom (y=8)
+            x=bay.x,  # Start at bay edge
+            y=bedroom_y_start,  # Below bathroom (y=10)
             w=bedroom_width,  # Parametric width (12.75')
-            h=bedroom_length  # Parametric length (17')
+            h=bedroom_length  # Parametric length (15')
         )
 
-        # Door on north edge (toward bathroom/circulation, NOT into mate wall)
+        # Bedroom door positioning
+        # Entry-R: North edge, centered
+        # Entry-L: North edge, at EAST end (northeast corner)
+        if bathroom.bay_id == 'BAY_B':
+            door_edge = 'N'
+            door_start = 2.0
+            door_end = 4.5
+        else:
+            door_edge = 'N'
+            # Position at east end of north edge (northeast corner)
+            door_start = bedroom_width - 3.0  # Near east end (12.75 - 3.0 = 9.75)
+            door_end = bedroom_width - 0.5    # (12.75 - 0.5 = 12.25)
+
+        # Calculate hinge side (SAME side as nearest perpendicular wall)
+        # For North edge door: check if door is closer to west or east wall
+        door_center = (door_start + door_end) / 2.0
+        dist_to_west = door_center - 0
+        dist_to_east = bedroom_width - door_center
+        # If west wall is closer, hinge on LEFT (west side, so door ends up parallel to west wall)
+        bedroom_hinge = 'left' if dist_to_west < dist_to_east else 'right'
+
         door_zone = {
-            'edge': 'N',  # North side (toward circulation/bathroom area)
-            'zone_start_ft': 2.0,
-            'zone_end_ft': 4.5
+            'edge': door_edge,
+            'zone_start_ft': door_start,
+            'zone_end_ft': door_end,
+            'swing': 'inward',
+            'hinge': bedroom_hinge  # Hinge toward nearest wall
         }
+
+        bedroom_mirror = 'none'
 
         bedroom_block = PlacedBlock(
             template_id=template['id'],
             category='bedroom_primary',
             rect=bedroom_rect,
             rotation=0,  # No rotation needed
-            mirror='none',
-            bay_id='BAY_B',
+            mirror=bedroom_mirror,  # Mirror for Entry-L
+            bay_id=bathroom.bay_id,  # Same bay as bathroom (mirrored)
             ports=[],  # No plumbing
             door_zones=[door_zone],
             is_parametric=True,  # Expanded beyond template minimums
@@ -705,18 +843,18 @@ class BlocksEngine:
         return remaining
 
     def expand_living(self, template: Dict, bay: Rect,
-                     kitchen: PlacedBlock) -> PlacedBlock:
+                     kitchen: PlacedBlock, placed_blocks: List[PlacedBlock]) -> PlacedBlock:
         """
         Expand living space to fill all remaining area in BAY_A.
 
         Living should:
-        - Fill everything not occupied by kitchen
+        - Fill everything not occupied by kitchen/bathroom/laundry
         - Be open to kitchen (no doors)
         - Parametric sizing
 
         Strategy:
-        - Place below kitchen (simpler than L-shape for now)
-        - Extends from y=kitchen.y2 to end of bay
+        - Place below all other blocks in kitchen's bay
+        - Extends from max(y2) of bay blocks to end of bay
         - Full bay width
 
         Returns: PlacedBlock with living filling remaining space
@@ -725,17 +863,23 @@ class BlocksEngine:
         template_w = template['clear_footprint_ft']['w']  # 12'
         template_l = template['clear_footprint_ft']['l']  # 15'
 
-        # Living fills space below kitchen
-        living_y_start = kitchen.rect.y2  # Below kitchen (y=10)
+        # Find the maximum y2 value of all blocks in this bay to avoid collisions
+        # Living goes in same bay as kitchen (mirrored layout)
+        bay_blocks = [b for b in placed_blocks if b.bay_id == kitchen.bay_id]
+        if bay_blocks:
+            living_y_start = max(b.rect.y2 for b in bay_blocks)
+        else:
+            living_y_start = kitchen.rect.y2  # Fallback to below kitchen
+
         living_y_end = bay.y2  # To end of bay (y=25)
-        living_length = living_y_end - living_y_start  # 15'
+        living_length = living_y_end - living_y_start
 
         # Living fills full bay width
         living_width = bay.w  # 12.75'
 
         living_rect = Rect(
-            x=bay.x,  # Start at bay west edge (x=0)
-            y=living_y_start,  # Below kitchen (y=10)
+            x=bay.x,  # Start at bay west edge
+            y=living_y_start,  # Below all blocks in this bay
             w=living_width,  # Parametric width (12.75')
             h=living_length  # Parametric length (15')
         )
@@ -746,7 +890,7 @@ class BlocksEngine:
             rect=living_rect,
             rotation=0,
             mirror='none',
-            bay_id='BAY_A',
+            bay_id=kitchen.bay_id,  # Same bay as kitchen (mirrored)
             ports=[],  # No plumbing
             door_zones=[],  # Open to kitchen, no doors
             is_parametric=True,  # Expanded beyond template minimums
@@ -980,10 +1124,10 @@ class BlocksEngine:
         """
         archetype_id = self.scenario['archetype_id']
         archetype = self.archetypes[archetype_id]
-        
+
         diagnostics = []
         diagnostics.append(f"Archetype: {archetype_id}")
-        
+
         # Get bay geometries
         bays = {zone['id']: Rect(
             zone['rect_ft']['x'],
@@ -991,9 +1135,14 @@ class BlocksEngine:
             zone['rect_ft']['w'],
             zone['rect_ft']['l']
         ) for zone in self.scenario['zones']}
-        
+
         bay_a = bays['BAY_A']
         bay_b = bays['BAY_B']
+
+        # DETECT ENTRY BAY to determine room placement strategy
+        entry_bay_id = self.scenario['entry']['zone_id']
+        flow_direction = self.scenario.get('flow', 'Entry-R')  # Entry-R or Entry-L
+        diagnostics.append(f"Flow direction: {flow_direction} (Entry in {entry_bay_id})")
 
         # Get packout configuration (now an array)
         packouts = self.scenario.get('packout', [])
@@ -1001,9 +1150,9 @@ class BlocksEngine:
             # Handle old format (single packout)
             packouts = [packouts]
 
-        # Get BAY_A packout (for wet cluster placement in Phase 2)
-        bay_a_packout = next((p for p in packouts if p['zone_id'] == 'BAY_A'), None)
-        packout_edge = bay_a_packout['edge'] if bay_a_packout else 'N'
+        # Get entry bay packout (for wet cluster placement in Phase 2)
+        entry_bay_packout = next((p for p in packouts if p['zone_id'] == entry_bay_id), None)
+        packout_edge = entry_bay_packout['edge'] if entry_bay_packout else 'N'
         
         # Get templates needed
         templates_needed = {}
@@ -1048,9 +1197,21 @@ class BlocksEngine:
         diagnostics.append("\n=== PHASE 2: Wet Cluster (Kitchen, Bathroom, Laundry) ===")
 
         try:
+            # Determine which bays to use based on entry location
+            if entry_bay_id == "BAY_A":
+                # Entry-L: wet blocks in BAY_A (entry bay), bedroom in BAY_B (far bay)
+                wet_bay = bay_a
+                bedroom_bay = bay_b
+                wet_hallway = bay_a_hallway
+            else:
+                # Entry-R: kitchen in BAY_A, bathroom/bedroom in BAY_B (entry bay)
+                wet_bay = bay_a
+                bedroom_bay = bay_b
+                wet_hallway = bay_a_hallway
+
             # Place wet blocks with FLEXIBLE sizing
             kitchen, bathroom = self.place_wet_blocks_flexible(
-                templates_needed, bay_a, bay_b, bay_a_hallway, packout_edge
+                templates_needed, bay_a, bay_b, bay_a_hallway, bay_b_hallway, packout_edge, entry_bay_id
             )
             placed_blocks.extend([kitchen, bathroom])
 
@@ -1060,10 +1221,13 @@ class BlocksEngine:
             diagnostics.append(f"✓ Bathroom: {bathroom.rect.w:.1f}'×{bathroom.rect.h:.1f}' in {bathroom.bay_id} @ ({bathroom.rect.x:.1f}, {bathroom.rect.y:.1f}) - NE corner")
 
             # Laundry - adjacent to bathroom
+            bathroom_bay = bay_a if bathroom.bay_id == 'BAY_A' else bay_b
             laundry = self.place_laundry(
                 templates_needed['laundry'],
                 bathroom,
-                packout_edge
+                packout_edge,
+                bathroom_bay,
+                entry_bay_id
             )
             placed_blocks.append(laundry)
             diagnostics.append(f"✓ Laundry: {laundry.rect.w:.1f}'×{laundry.rect.h:.1f}' in {laundry.bay_id} @ ({laundry.rect.x:.1f}, {laundry.rect.y:.1f}) - adjacent to bathroom")
@@ -1081,10 +1245,12 @@ class BlocksEngine:
 
         try:
             # Bedroom - below laundry, parametric sizing
+            # Bedroom goes in SAME bay as bathroom/laundry (mirrored)
+            bedroom_bay = bay_a if bathroom.bay_id == 'BAY_A' else bay_b
             exterior_edge = self.scenario['egress']['exterior_edges'][0]
             bedroom = self.place_bedroom(
                 templates_needed['bedroom_primary'],
-                bay_b,
+                bedroom_bay,
                 exterior_edge,
                 bathroom,
                 laundry  # Pass laundry so bedroom starts below it
@@ -1095,7 +1261,7 @@ class BlocksEngine:
             diagnostics.append(f"   Egress edge: {exterior_edge} (exterior wall)")
 
             # Closet - inside bedroom
-            closet = self.place_closet(bedroom, bay_b)
+            closet = self.place_closet(bedroom, bedroom_bay)
             placed_blocks.append(closet)
             diagnostics.append(f"✓ Closet: {closet.rect.w:.1f}'×{closet.rect.h:.1f}' inside bedroom @ ({closet.rect.x:.1f}, {closet.rect.y:.1f})")
 
@@ -1110,20 +1276,23 @@ class BlocksEngine:
         diagnostics.append("\n=== PHASE 4: Living Space Fill ===")
 
         try:
+            # Living goes in SAME bay as kitchen (opposite of bedroom - mirrored)
+            living_bay = bay_a if kitchen.bay_id == 'BAY_A' else bay_b
             living = self.expand_living(
                 templates_needed['living'],
-                bay_a,
-                kitchen  # Pass kitchen to calculate space below it
+                living_bay,
+                kitchen,  # Pass kitchen for reference
+                placed_blocks  # Pass all blocks to find actual start position
             )
             placed_blocks.append(living)
 
             # Calculate space efficiency
-            remaining_space = self.calculate_remaining_space(bay_a, 'BAY_A', placed_blocks)
-            bay_a_utilization = ((bay_a.area - remaining_space) / bay_a.area) * 100
+            remaining_space = self.calculate_remaining_space(living_bay, kitchen.bay_id, placed_blocks)
+            living_bay_utilization = ((living_bay.area - remaining_space) / living_bay.area) * 100
 
             diagnostics.append(f"✓ Living: {living.actual_size[0]:.1f}'×{living.actual_size[1]:.1f}' (parametric, fills space below kitchen)")
             diagnostics.append(f"   Template minimum: {living.min_size[0]:.1f}'×{living.min_size[1]:.1f}'")
-            diagnostics.append(f"   BAY_A utilization: {bay_a_utilization:.1f}% (remaining: {remaining_space:.1f} sf)")
+            diagnostics.append(f"   {kitchen.bay_id} utilization: {living_bay_utilization:.1f}% (remaining: {remaining_space:.1f} sf)")
 
         except Exception as e:
             diagnostics.append(f"❌ Phase 4 error: {str(e)}")
@@ -1462,6 +1631,8 @@ class BlocksEngine:
                     edge = door.get('edge', '')
                     zone_start = door.get('zone_start_ft', 0)
                     zone_end = door.get('zone_end_ft', 0)
+                    swing = door.get('swing', 'inward')  # 'inward' or 'outward'
+                    hinge = door.get('hinge', 'left')  # 'left'/'right' for N/S, 'top'/'bottom' for E/W
                     door_width_ft = zone_end - zone_start
                     door_center = (zone_start + zone_end) / 2.0
 
@@ -1470,17 +1641,62 @@ class BlocksEngine:
                         # Door on north edge (top)
                         door_x = x + zone_start * scale
                         door_y = y
-                        # Door gap
                         gap_w = door_width_ft * scale
+                        # Door gap
                         svg.append(f'<line x1="{door_x}" y1="{door_y}" x2="{door_x+gap_w}" y2="{door_y}" '
                                   f'stroke="{color}" stroke-width="3"/>')
-                        # Swing arc (opens inward/south)
-                        arc_cx = door_x
-                        arc_cy = door_y
+
+                        # Door swing visualization - 90 degree arc around hinge
                         arc_r = door_width_ft * scale
-                        svg.append(f'<path d="M {arc_cx},{arc_cy} Q {arc_cx},{arc_cy+arc_r} {arc_cx+arc_r},{arc_cy+arc_r}" '
-                                  f'stroke="#333" stroke-width="1.5" fill="none" opacity="0.6"/>')
-                        svg.append(f'<circle cx="{arc_cx}" cy="{arc_cy}" r="2" fill="#333"/>')
+                        if hinge == 'left':
+                            # Hinge on left side of opening
+                            hinge_x = door_x
+                            hinge_y = door_y
+                            free_x = door_x + gap_w
+                            free_y = door_y
+
+                            if swing == 'outward':
+                                # 90° rotation outward (north): free edge goes from right of hinge to above hinge
+                                end_x = hinge_x
+                                end_y = hinge_y - gap_w
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 0 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+                            else:
+                                # 90° rotation inward (south): free edge goes from right of hinge to below hinge
+                                end_x = hinge_x
+                                end_y = hinge_y + gap_w
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 1 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+
+                            # Door in open position
+                            svg.append(f'<line x1="{hinge_x}" y1="{hinge_y}" x2="{end_x}" y2="{end_y}" '
+                                      f'stroke="#333" stroke-width="1" opacity="0.6"/>')
+                            svg.append(f'<circle cx="{hinge_x}" cy="{hinge_y}" r="3" fill="#333"/>')
+
+                        else:  # hinge == 'right'
+                            # Hinge on right side of opening
+                            hinge_x = door_x + gap_w
+                            hinge_y = door_y
+                            free_x = door_x
+                            free_y = door_y
+
+                            if swing == 'outward':
+                                # 90° rotation outward (north): free edge goes from left of hinge to above hinge
+                                end_x = hinge_x
+                                end_y = hinge_y - gap_w
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 1 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+                            else:
+                                # 90° rotation inward (south): free edge goes from left of hinge to below hinge
+                                end_x = hinge_x
+                                end_y = hinge_y + gap_w
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 0 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+
+                            # Door in open position
+                            svg.append(f'<line x1="{hinge_x}" y1="{hinge_y}" x2="{end_x}" y2="{end_y}" '
+                                      f'stroke="#333" stroke-width="1" opacity="0.6"/>')
+                            svg.append(f'<circle cx="{hinge_x}" cy="{hinge_y}" r="3" fill="#333"/>')
 
                     elif edge == 'S':
                         # Door on south edge (bottom)
@@ -1489,13 +1705,58 @@ class BlocksEngine:
                         gap_w = door_width_ft * scale
                         svg.append(f'<line x1="{door_x}" y1="{door_y}" x2="{door_x+gap_w}" y2="{door_y}" '
                                   f'stroke="{color}" stroke-width="3"/>')
-                        # Swing arc (opens inward/north)
-                        arc_cx = door_x
-                        arc_cy = door_y
+
+                        # Door swing visualization - 90 degree arc around hinge
                         arc_r = door_width_ft * scale
-                        svg.append(f'<path d="M {arc_cx},{arc_cy} Q {arc_cx},{arc_cy-arc_r} {arc_cx+arc_r},{arc_cy-arc_r}" '
-                                  f'stroke="#333" stroke-width="1.5" fill="none" opacity="0.6"/>')
-                        svg.append(f'<circle cx="{arc_cx}" cy="{arc_cy}" r="2" fill="#333"/>')
+                        if hinge == 'left':
+                            # Hinge on left side of opening
+                            hinge_x = door_x
+                            hinge_y = door_y
+                            free_x = door_x + gap_w
+                            free_y = door_y
+
+                            if swing == 'outward':
+                                # 90° rotation outward (south): free edge goes from right of hinge to below hinge
+                                end_x = hinge_x
+                                end_y = hinge_y + gap_w
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 1 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+                            else:
+                                # 90° rotation inward (north): free edge goes from right of hinge to above hinge
+                                end_x = hinge_x
+                                end_y = hinge_y - gap_w
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 0 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+
+                            # Door in open position
+                            svg.append(f'<line x1="{hinge_x}" y1="{hinge_y}" x2="{end_x}" y2="{end_y}" '
+                                      f'stroke="#333" stroke-width="1" opacity="0.6"/>')
+                            svg.append(f'<circle cx="{hinge_x}" cy="{hinge_y}" r="3" fill="#333"/>')
+
+                        else:  # hinge == 'right'
+                            # Hinge on right side of opening
+                            hinge_x = door_x + gap_w
+                            hinge_y = door_y
+                            free_x = door_x
+                            free_y = door_y
+
+                            if swing == 'outward':
+                                # 90° rotation outward (south): free edge goes from left of hinge to below hinge
+                                end_x = hinge_x
+                                end_y = hinge_y + gap_w
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 0 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+                            else:
+                                # 90° rotation inward (north): free edge goes from left of hinge to above hinge
+                                end_x = hinge_x
+                                end_y = hinge_y - gap_w
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 1 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+
+                            # Door in open position
+                            svg.append(f'<line x1="{hinge_x}" y1="{hinge_y}" x2="{end_x}" y2="{end_y}" '
+                                      f'stroke="#333" stroke-width="1" opacity="0.6"/>')
+                            svg.append(f'<circle cx="{hinge_x}" cy="{hinge_y}" r="3" fill="#333"/>')
 
                     elif edge == 'E':
                         # Door on east edge (right)
@@ -1504,13 +1765,58 @@ class BlocksEngine:
                         gap_h = door_width_ft * scale
                         svg.append(f'<line x1="{door_x}" y1="{door_y}" x2="{door_x}" y2="{door_y+gap_h}" '
                                   f'stroke="{color}" stroke-width="3"/>')
-                        # Swing arc (opens inward/west)
-                        arc_cx = door_x
-                        arc_cy = door_y
+
+                        # Door swing visualization - 90 degree arc around hinge
                         arc_r = door_width_ft * scale
-                        svg.append(f'<path d="M {arc_cx},{arc_cy} Q {arc_cx-arc_r},{arc_cy} {arc_cx-arc_r},{arc_cy+arc_r}" '
-                                  f'stroke="#333" stroke-width="1.5" fill="none" opacity="0.6"/>')
-                        svg.append(f'<circle cx="{arc_cx}" cy="{arc_cy}" r="2" fill="#333"/>')
+                        if hinge == 'top':
+                            # Hinge on top side of opening
+                            hinge_x = door_x
+                            hinge_y = door_y
+                            free_x = door_x
+                            free_y = door_y + gap_h
+
+                            if swing == 'outward':
+                                # 90° rotation outward (east): free edge goes from below hinge to right of hinge
+                                end_x = hinge_x + gap_h
+                                end_y = hinge_y
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 0 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+                            else:
+                                # 90° rotation inward (west): free edge goes from below hinge to left of hinge
+                                end_x = hinge_x - gap_h
+                                end_y = hinge_y
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 1 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+
+                            # Door in open position
+                            svg.append(f'<line x1="{hinge_x}" y1="{hinge_y}" x2="{end_x}" y2="{end_y}" '
+                                      f'stroke="#333" stroke-width="1" opacity="0.6"/>')
+                            svg.append(f'<circle cx="{hinge_x}" cy="{hinge_y}" r="3" fill="#333"/>')
+
+                        else:  # hinge == 'bottom'
+                            # Hinge on bottom side of opening
+                            hinge_x = door_x
+                            hinge_y = door_y + gap_h
+                            free_x = door_x
+                            free_y = door_y
+
+                            if swing == 'outward':
+                                # 90° rotation outward (east): free edge goes from above hinge to right of hinge
+                                end_x = hinge_x + gap_h
+                                end_y = hinge_y
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 1 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+                            else:
+                                # 90° rotation inward (west): free edge goes from above hinge to left of hinge
+                                end_x = hinge_x - gap_h
+                                end_y = hinge_y
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 0 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+
+                            # Door in open position
+                            svg.append(f'<line x1="{hinge_x}" y1="{hinge_y}" x2="{end_x}" y2="{end_y}" '
+                                      f'stroke="#333" stroke-width="1" opacity="0.6"/>')
+                            svg.append(f'<circle cx="{hinge_x}" cy="{hinge_y}" r="3" fill="#333"/>')
 
                     elif edge == 'W':
                         # Door on west edge (left)
@@ -1519,13 +1825,58 @@ class BlocksEngine:
                         gap_h = door_width_ft * scale
                         svg.append(f'<line x1="{door_x}" y1="{door_y}" x2="{door_x}" y2="{door_y+gap_h}" '
                                   f'stroke="{color}" stroke-width="3"/>')
-                        # Swing arc (opens inward/east)
-                        arc_cx = door_x
-                        arc_cy = door_y
+
+                        # Door swing visualization - 90 degree arc around hinge
                         arc_r = door_width_ft * scale
-                        svg.append(f'<path d="M {arc_cx},{arc_cy} Q {arc_cx+arc_r},{arc_cy} {arc_cx+arc_r},{arc_cy+arc_r}" '
-                                  f'stroke="#333" stroke-width="1.5" fill="none" opacity="0.6"/>')
-                        svg.append(f'<circle cx="{arc_cx}" cy="{arc_cy}" r="2" fill="#333"/>')
+                        if hinge == 'top':
+                            # Hinge on top side of opening
+                            hinge_x = door_x
+                            hinge_y = door_y
+                            free_x = door_x
+                            free_y = door_y + gap_h
+
+                            if swing == 'outward':
+                                # 90° rotation outward (west): free edge goes from below hinge to left of hinge
+                                end_x = hinge_x - gap_h
+                                end_y = hinge_y
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 1 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+                            else:
+                                # 90° rotation inward (east): free edge goes from below hinge to right of hinge
+                                end_x = hinge_x + gap_h
+                                end_y = hinge_y
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 0 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+
+                            # Door in open position
+                            svg.append(f'<line x1="{hinge_x}" y1="{hinge_y}" x2="{end_x}" y2="{end_y}" '
+                                      f'stroke="#333" stroke-width="1" opacity="0.6"/>')
+                            svg.append(f'<circle cx="{hinge_x}" cy="{hinge_y}" r="3" fill="#333"/>')
+
+                        else:  # hinge == 'bottom'
+                            # Hinge on bottom side of opening
+                            hinge_x = door_x
+                            hinge_y = door_y + gap_h
+                            free_x = door_x
+                            free_y = door_y
+
+                            if swing == 'outward':
+                                # 90° rotation outward (west): free edge goes from above hinge to left of hinge
+                                end_x = hinge_x - gap_h
+                                end_y = hinge_y
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 0 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+                            else:
+                                # 90° rotation inward (east): free edge goes from above hinge to right of hinge
+                                end_x = hinge_x + gap_h
+                                end_y = hinge_y
+                                svg.append(f'<path d="M {free_x},{free_y} A {arc_r},{arc_r} 0 0 1 {end_x},{end_y}" '
+                                          f'stroke="#333" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>')
+
+                            # Door in open position
+                            svg.append(f'<line x1="{hinge_x}" y1="{hinge_y}" x2="{end_x}" y2="{end_y}" '
+                                      f'stroke="#333" stroke-width="1" opacity="0.6"/>')
+                            svg.append(f'<circle cx="{hinge_x}" cy="{hinge_y}" r="3" fill="#333"/>')
 
             # Draw plumbing ports
             for port in block.ports:
@@ -1632,10 +1983,17 @@ def main():
 
     See docs/BAY_TO_SLOT_MAPPING.md for complete architecture documentation.
     """
+    import sys
+
+    # Parse command-line arguments
+    scenario_file = None
+    if len(sys.argv) > 1:
+        scenario_file = sys.argv[1]
+
     engine = BlocksEngine()
     # Use project root directory
     project_root = Path(__file__).parent
-    engine.load_data(project_root)
+    engine.load_data(project_root, scenario_file=scenario_file)
     
     print("="*70)
     print("BLOCK LOGIC V4 - CIRCULATION-FIRST LAYOUT ENGINE")
@@ -1680,17 +2038,18 @@ def main():
             print("✓ All constraints satisfied!")
     print()
     
-    # Render
+    # Render with scenario-specific filename
     svg_content = engine.render_layout_svg(placed_blocks, circulation_paths, portal, validation)
     output_dir = Path(__file__).parent
-    svg_path = output_dir / 'layout_v4.svg'
+    scenario_id = engine.scenario['scenario_id']
+    svg_path = output_dir / f'{scenario_id}.svg'
     with open(svg_path, 'w') as f:
         f.write(svg_content)
     print(f"✓ Layout rendered to {svg_path}")
 
-    # Export JSON
+    # Export JSON with scenario-specific filename
     layout_json = {
-        'scenario_id': engine.scenario['scenario_id'],
+        'scenario_id': scenario_id,
         'archetype_id': engine.scenario['archetype_id'],
         'version': 'v4',
         'circulation_paths': [
@@ -1718,7 +2077,7 @@ def main():
         'validation': validation
     }
 
-    json_path = output_dir / 'layout_v4.json'
+    json_path = output_dir / f'{scenario_id}.json'
     with open(json_path, 'w') as f:
         json.dump(layout_json, f, indent=2)
     print(f"✓ Layout exported to {json_path}")

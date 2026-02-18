@@ -1,0 +1,174 @@
+{
+  "scenario_id": "1BR_STD_2BAY_Entry-R",
+  "archetype_id": "ONEBR_STD_MICRO",
+  "version": "v4",
+  "circulation_paths": [
+    {
+      "x": 13.0,
+      "y": 0.0,
+      "w": 3.0,
+      "h": 3.0
+    },
+    {
+      "x": 9.75,
+      "y": 0.0,
+      "w": 3.0,
+      "h": 25.0
+    },
+    {
+      "x": 12.75,
+      "y": 0.0,
+      "w": 3.0,
+      "h": 25.0
+    }
+  ],
+  "portal": {
+    "position_ft": 2.0,
+    "width_ft": 8.0,
+    "connects": [
+      "BAY_A",
+      "BAY_B"
+    ]
+  },
+  "blocks": [
+    {
+      "template_id": "TPL_KITCHEN_L_STD_10x10_A",
+      "category": "kitchen",
+      "bay_id": "BAY_A",
+      "rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 9.75,
+        "h": 10.0
+      },
+      "is_parametric": true,
+      "min_size": [
+        10.0,
+        10.0
+      ],
+      "actual_size": [
+        9.75,
+        10.0
+      ],
+      "rotation": 90
+    },
+    {
+      "template_id": "TPL_BATH_FULL_STD_5x8_A",
+      "category": "bathroom",
+      "bay_id": "BAY_B",
+      "rect": {
+        "x": 16.5,
+        "y": 0.0,
+        "w": 9.0,
+        "h": 6.0
+      },
+      "is_parametric": true,
+      "min_size": [
+        5.0,
+        8.0
+      ],
+      "actual_size": [
+        9.0,
+        6.0
+      ],
+      "rotation": 90
+    },
+    {
+      "template_id": "TPL_LAUNDRY_STACK_STD_3x3_5_A",
+      "category": "laundry",
+      "bay_id": "BAY_B",
+      "rect": {
+        "x": 22.5,
+        "y": 6.0,
+        "w": 3.0,
+        "h": 3.5
+      },
+      "is_parametric": false,
+      "min_size": [
+        3.0,
+        3.5
+      ],
+      "actual_size": [
+        3.0,
+        3.5
+      ],
+      "rotation": 90
+    },
+    {
+      "template_id": "TPL_PRIMARY_STD_12x14_A",
+      "category": "bedroom_primary",
+      "bay_id": "BAY_B",
+      "rect": {
+        "x": 12.75,
+        "y": 10.0,
+        "w": 12.75,
+        "h": 15.0
+      },
+      "is_parametric": true,
+      "min_size": [
+        12.0,
+        14.0
+      ],
+      "actual_size": [
+        12.75,
+        15.0
+      ],
+      "rotation": 0
+    },
+    {
+      "template_id": "CLOSET_REACH_IN",
+      "category": "closet",
+      "bay_id": "BAY_B",
+      "rect": {
+        "x": 23.5,
+        "y": 10.0,
+        "w": 2.0,
+        "h": 6.0
+      },
+      "is_parametric": false,
+      "min_size": [
+        2.0,
+        6.0
+      ],
+      "actual_size": [
+        2.0,
+        6.0
+      ],
+      "rotation": 0
+    },
+    {
+      "template_id": "TPL_LIVING_STD_12x15_A",
+      "category": "living",
+      "bay_id": "BAY_A",
+      "rect": {
+        "x": 0.0,
+        "y": 10.0,
+        "w": 12.75,
+        "h": 15.0
+      },
+      "is_parametric": true,
+      "min_size": [
+        12.0,
+        15.0
+      ],
+      "actual_size": [
+        12.75,
+        15.0
+      ],
+      "rotation": 0
+    }
+  ],
+  "validation": {
+    "packout_distances": {
+      "kitchen": 0.0,
+      "bathroom": 0.0,
+      "laundry": 6.0
+    },
+    "egress_check": {
+      "bedroom_primary": "PASS"
+    },
+    "collision_check": true,
+    "bay_containment": true,
+    "errors": []
+  }
+}

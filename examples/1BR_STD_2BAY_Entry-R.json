@@ -1,0 +1,108 @@
+{
+  "scenario_id": "1BR_STD_2BAY_Entry-R",
+  "archetype_id": "ONEBR_STD_MICRO",
+  "description": "1BR Standard, 2 bays, Entry-Right flow. Entry in BAY_B (east), bedroom in BAY_B (east).",
+  "flow": "Entry-R",
+  "box_outer_dimensions": {
+    "width_ft": 12.75,
+    "length_ft": 55.0,
+    "notes": "Outer box dimensions before hallway deduction."
+  },
+  "hallway": {
+    "width_ft": 5.0,
+    "notes": "5' hallway assumed; remaining depth for unit slot is 25'."
+  },
+  "zones": [
+    {
+      "id": "BAY_A",
+      "rect_ft": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 12.75,
+        "l": 25.0
+      },
+      "tags": [
+        "corridor_side"
+      ],
+      "notes": "Prefer kitchen/living/wet cluster."
+    },
+    {
+      "id": "BAY_B",
+      "rect_ft": {
+        "x": 12.75,
+        "y": 0.0,
+        "w": 12.75,
+        "l": 25.0
+      },
+      "tags": [
+        "exterior_side"
+      ],
+      "notes": "Prefer bedrooms/egress."
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "MATE_WALL_AB",
+      "type": "mate_wall",
+      "between_zones": [
+        "BAY_A",
+        "BAY_B"
+      ],
+      "orientation": "vertical",
+      "line_ft": {
+        "x1": 12.75,
+        "y1": 0.0,
+        "x2": 12.75,
+        "y2": 25.0
+      },
+      "portal_rules": {
+        "preferred_max_width_ft": 8.0,
+        "absolute_max_width_ft": 15.0,
+        "max_portals": 1
+      }
+    }
+  ],
+  "packout": [
+    {
+      "zone_id": "BAY_A",
+      "edge": "N",
+      "start_ft": 0.0,
+      "end_ft": 12.75,
+      "notes": "BAY_A packout along corridor (North edge)."
+    },
+    {
+      "zone_id": "BAY_B",
+      "edge": "N",
+      "start_ft": 12.75,
+      "end_ft": 25.5,
+      "notes": "BAY_B packout along corridor (North edge)."
+    }
+  ],
+  "entry": {
+    "zone_id": "BAY_B",
+    "edge": "N",
+    "door_zone": {
+      "start_ft": 13.0,
+      "end_ft": 16.0
+    },
+    "door_clear_width_in": 36,
+    "notes": "Unit entry from corridor (North edge) in BAY_B - just east of mate wall, before bathroom."
+  },
+  "egress": {
+    "zone_id": "BAY_B",
+    "exterior_edges": [
+      "E"
+    ],
+    "notes": "Bedrooms in BAY_B should align an egress_candidate edge to BAY_B exterior edge."
+  },
+  "solver": {
+    "max_solutions": 30,
+    "random_seed": 42,
+    "time_limit_ms": 8000,
+    "output": {
+      "render": "svg",
+      "top_n": 3,
+      "include_diagnostics": true
+    }
+  }
+}
